@@ -33,9 +33,10 @@ jobs:
           if gh release view kiwi-packages >/dev/null 2>&1; then
             gh release download kiwi-packages -p '*.deb' -D pool/kiwi
           fi
-          # The two newest kernels (newest + fallback)
-          for tag in $(gh release list --limit 100 --json tagName,createdAt \
-                --jq '[.[] | select(.tagName | startswith("kernel-"))] | sort_by(.createdAt) | reverse | .[:2][].tagName'); do
+          # The two newest kernels (newest + fallback), by version: a release's createdAt
+          # is the date of the commit its tag points to, the same for all of them
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+                | grep '^kernel-' | sort -V | tail -2); do
             gh release download "$tag" -p '*.deb' -D "pool/$tag"
           done
           find pool -name '*.deb' | sort
